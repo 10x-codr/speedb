@@ -8,17 +8,19 @@ def main():
     # Uncomment this to pass the first stage
     #
     server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
+    client_socket, address = server_socket.accept()
 
     while True:
-        connection = None
-        try:
-            connection, _ = server_socket.accept()  # wait for client
-            connection.sendall(b"+PONG\r\n")
-            connection.close()
-        finally:
-            if connection is not None:
-                connection.close()
+        request: bytes = client_socket.recv(1024)
+        if not request:
+            break
 
+        data: str = request.decode("utf-8")
+        # Handle RESP protocol - PING command comes as "*1\r\n$4\r\nPING\r\n"
+        if "ping" in data.lower():
+            client_socket.sendall(b"+PONG\r\n")
+
+    client_socket.close()
     server_socket.close()
 
 
