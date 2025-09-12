@@ -1,4 +1,16 @@
 import socket  # noqa: F401
+import threading
+
+BUF_SIZE = 4096
+
+
+def handle_command(client: socket.socket):
+    while chunk := client.recv(BUF_SIZE):
+        if chunk == b"":
+            return
+        data: str = chunk.decode("utf-8")
+        if "ping" in data.lower():
+            client.sendall(b"+PONG\r\n")
 
 
 def main():
@@ -8,20 +20,10 @@ def main():
     # Uncomment this to pass the first stage
     #
     server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
-    client_socket, address = server_socket.accept()
 
     while True:
-        request: bytes = client_socket.recv(1024)
-        if not request:
-            break
-
-        data: str = request.decode("utf-8")
-        # Handle RESP protocol - PING command comes as "*1\r\n$4\r\nPING\r\n"
-        if "ping" in data.lower():
-            client_socket.sendall(b"+PONG\r\n")
-
-    client_socket.close()
-    server_socket.close()
+        client_socket, address = server_socket.accept()
+        threading.Thread(target=handle_command, args=(client_socket,)).start()
 
 
 if __name__ == "__main__":
