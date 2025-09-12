@@ -8,9 +8,17 @@ def main():
     # Uncomment this to pass the first stage
     #
     server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
-    connection, _ = server_socket.accept()  # wait for client
-    connection.sendall(b"+PONG\r\n")
-    connection.close()
+
+    while True:
+        connection = None
+        try:
+            connection, _ = server_socket.accept()  # wait for client
+            connection.sendall(b"+PONG\r\n")
+            connection.close()
+        finally:
+            if connection is not None:
+                connection.close()
+
     server_socket.close()
 
 
