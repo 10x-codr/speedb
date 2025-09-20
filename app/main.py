@@ -4,6 +4,7 @@ from app.commands.command_processor import CommandProcessor
 from app.commands.echo import EchoCommand
 from app.commands.get import GetCommand
 from app.commands.ping import PingCommand
+from app.commands.r_push import RPushCommand
 from app.commands.registry import CommandRegistry
 from app.commands.set import SetCommand
 from app.datastore.data_store import Datastore
@@ -20,6 +21,7 @@ command_registry.register(SetCommand(datastore))
 command_registry.register(GetCommand(datastore))
 command_registry.register(PingCommand())
 command_registry.register(EchoCommand())
+command_registry.register(RPushCommand(datastore))
 command_processor = CommandProcessor(command_registry)
 
 
