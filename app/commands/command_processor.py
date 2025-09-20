@@ -1,13 +1,13 @@
 from app.commands.registry import CommandRegistry
 from app.commands.types import CommandType
-from app.resp.models import Arrays
+from app.resp.models import Arrays, RespObject
 
 
 class CommandProcessor:
     def __init__(self, command_registry: CommandRegistry):
         self.command_registry = command_registry
 
-    def process_client_data(self, resp_data):
+    def process_client_data(self, resp_data) -> RespObject:
         if not isinstance(resp_data, Arrays):
             raise ValueError(f"Expected Arrays, got {type(resp_data)}")
 

@@ -2,8 +2,12 @@ import asyncio
 
 from app.commands.command_processor import CommandProcessor
 from app.commands.echo import EchoCommand
+from app.commands.get import GetCommand
 from app.commands.ping import PingCommand
 from app.commands.registry import CommandRegistry
+from app.commands.set import SetCommand
+from app.datastore import Datastore
+from app.resp.models import RespObject
 from app.resp.parser import RespParser
 from app.resp.parsers.exceptions import InvalidEOF
 from app.resp.parsers.serializer import RespSerializer
@@ -11,11 +15,13 @@ from app.resp.parsers.serializer import RespSerializer
 BUF_SIZE = 4096
 
 parser = RespParser()
+datastore = Datastore()
 command_registry = CommandRegistry()
+command_registry.register(SetCommand(datastore))
+command_registry.register(GetCommand(datastore))
 command_registry.register(PingCommand())
 command_registry.register(EchoCommand())
 command_processor = CommandProcessor(command_registry)
-serializer = RespSerializer()
 
 
 async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
@@ -29,10 +35,10 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
                 break
 
             resp, _ = parser.parse(data)
-            result = command_processor.process_client_data(resp)
+            result: RespObject = command_processor.process_client_data(resp)
             if result:
                 try:
-                    writer.write(serializer.serialize(result))
+                    writer.write(result.serialize())
                     await writer.drain()
                 except InvalidEOF:
                     continue
