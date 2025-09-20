@@ -6,4 +6,5 @@ class CommandType(Enum):
     PING = "PING"
     SET = "SET"
     GET = "GET"
+    RPUSH = "RPUSH"
     UNKNOWN = "unknown"
