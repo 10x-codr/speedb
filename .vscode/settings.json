@@ -1,3 +1,78 @@
 {
-    "kiroAgent.configureMCP": "Disabled"
+    "kiroAgent.configureMCP": "Disabled",
+    // Python Language Server Configuration
+    "python.defaultInterpreterPath": "./.venv/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "python.terminal.activateEnvInCurrentTerminal": true,
+    // Pylsp Configuration (Language Server Protocol)
+    "pylsp.plugins.pycodestyle.enabled": false,
+    "pylsp.plugins.pylint.enabled": false,
+    "pylsp.plugins.flake8.enabled": false,
+    "pylsp.plugins.mccabe.enabled": false,
+    "pylsp.plugins.preload.enabled": true,
+    "pylsp.plugins.pyflakes.enabled": true,
+    "pylsp.plugins.autopep8.enabled": false,
+    "pylsp.plugins.yapf.enabled": false,
+    "pylsp.plugins.jedi_completion.enabled": true,
+    "pylsp.plugins.jedi_hover.enabled": true,
+    "pylsp.plugins.jedi_references.enabled": true,
+    "pylsp.plugins.jedi_signature_help.enabled": true,
+    "pylsp.plugins.jedi_symbols.enabled": true,
+    "pylsp.plugins.jedi_definition.enabled": true,
+    "pylsp.plugins.rope_completion.enabled": false,
+    "pylsp.plugins.rope_rename.enabled": false,
+    "pylsp.plugins.rope_organize_imports.enabled": false,
+    // Python Path Configuration
+    "python.analysis.extraPaths": [
+        "./app",
+        "./.venv/lib/python3.13/site-packages"
+    ],
+    "python.analysis.autoSearchPaths": true,
+    "python.analysis.autoImportCompletions": true,
+    "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.diagnosticMode": "workspace",
+    "python.analysis.stubPath": "./.venv/lib/python3.13/site-packages",
+    // IntelliSense Configuration
+    "python.analysis.completeFunctionParens": true,
+    "python.analysis.indexing": true,
+    "python.analysis.packageIndexDepths": [
+        {
+            "name": "app",
+            "depth": 10
+        }
+    ],
+    // Workspace-specific Python settings
+    "python.analysis.include": [
+        "app/**"
+    ],
+    "python.analysis.exclude": [
+        "**/node_modules",
+        "**/__pycache__",
+        "**/.pytest_cache",
+        "**/.venv"
+    ],
+    // File associations
+    "files.associations": {
+        "*.py": "python"
+    },
+    // Editor settings for Python
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+        "source.organizeImports": "explicit"
+    },
+    "python.formatting.provider": "black",
+    "python.linting.enabled": true,
+    "python.linting.pylintEnabled": false,
+    "python.linting.flake8Enabled": false,
+    "python.linting.pycodestyleEnabled": false,
+    // Terminal settings
+    "terminal.integrated.env.osx": {
+        "PYTHONPATH": "${workspaceFolder}/app:${workspaceFolder}/.venv/lib/python3.13/site-packages"
+    },
+    "terminal.integrated.env.linux": {
+        "PYTHONPATH": "${workspaceFolder}/app:${workspaceFolder}/.venv/lib/python3.13/site-packages"
+    },
+    "terminal.integrated.env.windows": {
+        "PYTHONPATH": "${workspaceFolder}/app;${workspaceFolder}/.venv/lib/python3.13/site-packages"
+    }
 }

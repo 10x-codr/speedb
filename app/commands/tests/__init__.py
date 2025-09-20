@@ -1,0 +1,4 @@
+"""
+Tests for command handlers.
+"""
+
