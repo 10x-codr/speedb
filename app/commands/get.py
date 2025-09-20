@@ -1,7 +1,7 @@
 from typing import Any
 
-from app.datastore import Datastore
-from app.resp.models import BulkString, NullBulkString, SimpleString
+from app.datastore.data_store import Datastore
+from app.resp.models import BulkString, NullBulkString
 
 from .base import BaseCommand
 from .types import CommandType
@@ -16,12 +16,15 @@ class GetCommand(BaseCommand):
         return CommandType.GET
 
     def execute(self, args: list) -> Any:
+        print(f"Executing {self.name} command with args: {args}")
         if len(args) != 1:
-            raise ValueError(f"{self.name} command requires exactly two argument")
+            raise ValueError(f"{self.name} command requires exactly one argument")
         key = args[0]
-        if key in self.datastore.data:
-            return BulkString(
-                length=len(self.datastore.data[key]), data=self.datastore.data[key]
-            )
-        else:
+        if not self.datastore.contains(key):
             return NullBulkString()
+        if self.datastore.get(key).is_expired():
+            print(f"Key {key} is expired, deleting it")
+            self.datastore.delete(key)
+            return NullBulkString()
+        value_obj = self.datastore.get(key)
+        return BulkString(length=len(value_obj.get_value()), data=value_obj.get_value())

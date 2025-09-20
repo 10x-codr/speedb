@@ -6,7 +6,7 @@ from app.commands.get import GetCommand
 from app.commands.ping import PingCommand
 from app.commands.registry import CommandRegistry
 from app.commands.set import SetCommand
-from app.datastore import Datastore
+from app.datastore.data_store import Datastore
 from app.resp.models import RespObject
 from app.resp.parser import RespParser
 from app.resp.parsers.exceptions import InvalidEOF
@@ -37,7 +37,9 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
             result: RespObject = command_processor.process_client_data(resp)
             if result:
                 try:
-                    writer.write(result.serialize())
+                    serialized_result = result.serialize()
+                    print(f"Serialized result: {serialized_result}")
+                    writer.write(serialized_result)
                     await writer.drain()
                 except InvalidEOF:
                     continue
@@ -46,9 +48,6 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
                     await writer.drain()
                     continue
 
-            else:
-                writer.write(b"-ERR unknown command\r\n")
-                await writer.drain()
     except InvalidEOF as e:
         print(f"Invalid EOF: {e}")
     except Exception as e:

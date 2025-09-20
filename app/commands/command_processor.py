@@ -29,11 +29,10 @@ class CommandProcessor:
         if not command_handler:
             raise ValueError(f"Handler for {command_name} not found")
         result = command_handler.execute(args)
-        print(f"Command handler result: {result}")
         return result
 
     def resolve_command_name(self, command_name: str) -> CommandType:
         try:
-            return CommandType(command_name)
+            return CommandType(command_name.upper())
         except ValueError:
             return CommandType.UNKNOWN
