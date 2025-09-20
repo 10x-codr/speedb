@@ -30,7 +30,6 @@ class RPushCommand(BaseCommand):
             value_obj: EntryValue = self.datastore.get(key)
             existing_values = value_obj.get_value()
             existing_values.extend(args[1:])
-            value_obj.set_value(existing_values)
             self.datastore.set(key, value_obj)
             count = len(existing_values)
         return Integer(value=count)
