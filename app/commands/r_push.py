@@ -17,17 +17,20 @@ class RPushCommand(BaseCommand):
         return CommandType.RPUSH
 
     def execute(self, args: list) -> Any:
-        if len(args) != 2:
-            raise ValueError(f"{self.name} command requires exactly two arguments")
-        key, value = args[0], args[1]
+        if len(args) < 2:
+            raise ValueError(f"{self.name} command requires aleast two arguments")
+        key = args[0]
 
         count = 0
         if not self.datastore.contains(key):
-            self.datastore.set(key, EntryValue([value]))
-            count = 1
+            entry_value = EntryValue(args[1:])
+            self.datastore.set(key, entry_value)
+            count = len(args[1:])
         else:
             value_obj: EntryValue = self.datastore.get(key)
-            value_obj.get_value().append(value)
+            existing_values = value_obj.get_value()
+            existing_values.extend(args[1:])
+            value_obj.set_value(existing_values)
             self.datastore.set(key, value_obj)
-            count = len(value_obj.get_value())
+            count = len(existing_values)
         return Integer(value=count)
