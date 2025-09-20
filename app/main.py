@@ -10,7 +10,6 @@ from app.datastore import Datastore
 from app.resp.models import RespObject
 from app.resp.parser import RespParser
 from app.resp.parsers.exceptions import InvalidEOF
-from app.resp.parsers.serializer import RespSerializer
 
 BUF_SIZE = 4096
 
