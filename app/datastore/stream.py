@@ -188,7 +188,7 @@ class Stream(BaseValue):
         elif self._last_id and stream_id.seq <= self._last_id.seq:
             return False, errors.append(default_error_message)
 
-        return return True, ""
+        return True, ""
 
     def _get_next_id(self) -> StreamID:
         now = self._get_now_ms()
