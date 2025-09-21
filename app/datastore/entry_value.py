@@ -10,6 +10,7 @@ from app.utils import now_ms
 class ValueType(Enum):
     PRIMITIVE = "primitive"
     LIST = "collection_list"
+    STREAM = "stream"
 
 
 class BaseValue(metaclass=ABCMeta):

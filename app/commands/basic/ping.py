@@ -2,10 +2,9 @@
 PING command handler.
 """
 
+from app.commands.base import BaseCommand
+from app.commands.command_types import CommandType
 from app.resp.models import SimpleString
-
-from .base import BaseCommand
-from .types import CommandType
 
 
 class PingCommand(BaseCommand):

@@ -2,10 +2,9 @@
 ECHO command handler.
 """
 
+from app.commands.base import BaseCommand
+from app.commands.command_types import CommandType
 from app.resp.models import BulkString
-
-from .base import BaseCommand
-from .types import CommandType
 
 
 class EchoCommand(BaseCommand):

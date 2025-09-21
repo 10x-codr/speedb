@@ -1,7 +1,7 @@
 from typing import Any
 
 from app.commands.base import BaseCommand
-from app.commands.types import CommandType
+from app.commands.command_types import CommandType
 from app.datastore.data_store import Datastore
 from app.datastore.entry_value import ListValue
 from app.resp.models import Arrays, BulkString, NullBulkString

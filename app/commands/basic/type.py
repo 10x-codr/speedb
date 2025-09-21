@@ -3,14 +3,17 @@ from enum import Enum
 from typing import Any
 
 from app.commands.base import BaseCommand
-from app.commands.types import CommandType
+from app.commands.command_types import CommandType
 from app.datastore.data_store import Datastore
+from app.datastore.entry_value import ListValue, PrimitiveValue
+from app.datastore.stream import Stream
 from app.resp.models import BulkString, SimpleString
 
 
 class KeyType(Enum):
     STRING = "string"
     LIST = "list"
+    STREAM = "stream"
     SET = "set"
     ZSET = "zset"
     HASH = "hash"
@@ -36,4 +39,12 @@ class TypeCommand(BaseCommand):
         if not await self.datastore.contains(key):
             return SimpleString(value=KeyType.NONE.value)
         else:
-            return SimpleString(value=KeyType.STRING.value)
+            value = await self.datastore.get(key)
+            if isinstance(value, Stream):
+                return SimpleString(value=KeyType.STREAM.value)
+            elif isinstance(value, ListValue):
+                return SimpleString(value=KeyType.LIST.value)
+            elif isinstance(value, PrimitiveValue):
+                return SimpleString(value=KeyType.STRING.value)
+            else:
+                return SimpleString(value=KeyType.NONE.value)

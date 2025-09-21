@@ -17,5 +17,7 @@ class CommandType(Enum):
     BLPOP = "BLPOP"
     # KEY commands
     TYPE = "TYPE"
+    # Stream Commands
+    XADD = "XADD"
     # Unknown commands
     UNKNOWN = "unknown"

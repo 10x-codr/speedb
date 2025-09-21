@@ -1,20 +1,7 @@
 import asyncio
-import os
 
-from app.commands.base import BaseCommand
-from app.commands.blpop import BLPOPCommand
+from app.commands.command_factory import CommandFactory
 from app.commands.command_processor import CommandProcessor
-from app.commands.echo import EchoCommand
-from app.commands.get import GetCommand
-from app.commands.l_push import LPushCommand
-from app.commands.l_range import LRangeCommand
-from app.commands.llen import LLenCommand
-from app.commands.lpop import LPopCommand
-from app.commands.ping import PingCommand
-from app.commands.r_push import RPushCommand
-from app.commands.registry import CommandRegistry
-from app.commands.set import SetCommand
-from app.commands.type import TypeCommand
 from app.config.logging_config import setup_logging
 from app.datastore.data_store import Datastore
 from app.resp.models import RespObject, SimpleError
@@ -100,19 +87,8 @@ if __name__ == "__main__":
     logger = setup_logging()
     datastore = Datastore()
     parser = RespParser()
-    command_registry = CommandRegistry()
-    command_registry.register(SetCommand(datastore))
-    command_registry.register(GetCommand(datastore))
-    command_registry.register(PingCommand())
-    command_registry.register(EchoCommand())
-    command_registry.register(RPushCommand(datastore))
-    command_registry.register(LRangeCommand(datastore))
-    command_registry.register(LPushCommand(datastore))
-    command_registry.register(LLenCommand(datastore))
-    command_registry.register(LPopCommand(datastore))
-    command_registry.register(BLPOPCommand(datastore))
-    command_registry.register(TypeCommand(datastore))
-    command_processor = CommandProcessor(command_registry)
+    command_factory = CommandFactory(datastore)
+    command_processor = CommandProcessor(command_factory)
     redis_server = RedisServer(
         host="0.0.0.0",
         port=6379,
