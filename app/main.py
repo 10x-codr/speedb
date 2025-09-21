@@ -14,6 +14,7 @@ from app.commands.ping import PingCommand
 from app.commands.r_push import RPushCommand
 from app.commands.registry import CommandRegistry
 from app.commands.set import SetCommand
+from app.commands.type import TypeCommand
 from app.config.logging_config import setup_logging
 from app.datastore.data_store import Datastore
 from app.resp.models import RespObject, SimpleError
@@ -110,6 +111,7 @@ if __name__ == "__main__":
     command_registry.register(LLenCommand(datastore))
     command_registry.register(LPopCommand(datastore))
     command_registry.register(BLPOPCommand(datastore))
+    command_registry.register(TypeCommand(datastore))
     command_processor = CommandProcessor(command_registry)
     redis_server = RedisServer(
         host="0.0.0.0",

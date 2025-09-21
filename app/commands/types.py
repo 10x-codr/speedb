@@ -15,5 +15,7 @@ class CommandType(Enum):
     LLEN = "LLEN"
     LPOP = "LPOP"
     BLPOP = "BLPOP"
+    # KEY commands
+    TYPE = "TYPE"
     # Unknown commands
     UNKNOWN = "unknown"
