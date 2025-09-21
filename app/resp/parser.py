@@ -4,6 +4,7 @@ Main RESP parser that orchestrates all individual parsers.
 
 from typing import Any
 
+from ..config.logging_config import setup_logging
 from .parsers.array_parser import ArrayParser
 from .parsers.base_parser import BaseParser
 from .parsers.bulk_string_parser import BulkStringParser
@@ -12,6 +13,8 @@ from .parsers.simple_error_parser import SimpleErrorParser
 from .parsers.simple_string_parser import SimpleStringParser
 from .types import DataType
 from .utils import identify_data_type
+
+logger = setup_logging()
 
 
 class RespParser:
@@ -35,12 +38,14 @@ class RespParser:
         Raises:
             ValueError: If data type is unknown
         """
+
         if not data:
             raise ValueError("Empty data provided")
-
         data_type = identify_data_type(data[0])
+        logger.debug(f"Data type: {data_type}")
         parser = self.resolve_parser(data_type)
         command, value = parser.parse(data[1:])
+        logger.debug(f"Parsed data: {command}, {value}")
         return command, value
 
     def resolve_parser(self, data_type: DataType) -> BaseParser:
@@ -54,5 +59,3 @@ class RespParser:
             return self.bulk_string_parser
         elif data_type == DataType.ARRAYS:
             return self.array_parser
-        else:
-            raise ValueError(f"Unknown data type: {data_type}")

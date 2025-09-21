@@ -285,7 +285,7 @@ class RedisServer:
         except RedisError as e:
             await self._send_error(writer, e)
         except Exception as e:
-            self.logger.error(f"Unexpected error: {e}")
+            self.logger.exception(e)
             await self._send_error(writer, RedisError("Internal server error"))
 ```
 

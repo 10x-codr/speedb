@@ -2,7 +2,7 @@ from enum import Enum
 
 from app.datastore.data_store import Datastore
 from app.datastore.entry_value import EntryValue
-from app.resp.models import NullBulkString, SimpleString
+from app.resp.models import BulkString, NullBulkString, SimpleString
 from app.utils import now_ms
 
 from .base import BaseCommand
@@ -41,9 +41,14 @@ class SetCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.SET
 
-    def execute(self, args: list) -> SimpleString:
+    def on_execute(self, args: list) -> SimpleString:
         if len(args) < 2:
             raise ValueError(f"{self.name} command requires atlease two arguments.")
+        for arg in args:
+            if not isinstance(arg, BulkString):
+                raise ValueError(f"{self.name} command requires bulk string arguments")
+
+        args = [arg.data for arg in args]
         key, value = args[0], args[1]
         options = self.parse_options(args[2:])
 

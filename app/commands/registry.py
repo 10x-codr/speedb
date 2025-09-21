@@ -4,8 +4,12 @@ Command registry for managing Redis commands.
 
 from typing import Dict, Optional
 
+from app.config.logging_config import setup_logging
+
 from .base import BaseCommand
 from .types import CommandType
+
+logger = setup_logging()
 
 
 class CommandRegistry:
@@ -23,7 +27,7 @@ class CommandRegistry:
         """
         self._handlers[handler.name] = handler
 
-    def get_handler(self, command_name: CommandType) -> Optional[BaseCommand]:
+    def get_command(self, command_name: CommandType) -> Optional[BaseCommand]:
         """
         Get a command handler by name.
 
@@ -33,8 +37,10 @@ class CommandRegistry:
         Returns:
             Command handler or None if not found
         """
-        print(f"Getting handler for {command_name}")
-        return self._handlers.get(command_name)
+
+        handler = self._handlers.get(command_name)
+        logger.debug(f"Handler for {command_name}: {handler}")
+        return handler
 
     def is_registered(self, command_name: CommandType) -> bool:
         """

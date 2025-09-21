@@ -13,7 +13,7 @@ class PingCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.PING
 
-    def execute(self, args: list) -> str:
+    def on_execute(self, args: list) -> str:
         if len(args) == 0:
             return SimpleString(value="PONG")
         raise ValueError("wrong number of arguments for 'ping' command")

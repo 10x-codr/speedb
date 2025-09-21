@@ -1,10 +1,13 @@
 from typing import Any
 
+from app.config.logging_config import setup_logging
 from app.datastore.data_store import Datastore
 from app.resp.models import BulkString, NullBulkString
 
 from .base import BaseCommand
 from .types import CommandType
+
+logger = setup_logging()
 
 
 class GetCommand(BaseCommand):
@@ -15,15 +18,18 @@ class GetCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.GET
 
-    def execute(self, args: list) -> Any:
-        print(f"Executing {self.name} command with args: {args}")
+    def on_execute(self, args: list) -> Any:
         if len(args) != 1:
             raise ValueError(f"{self.name} command requires exactly one argument")
+        for arg in args:
+            if not isinstance(arg, BulkString):
+                raise ValueError(f"{self.name} command requires bulk string arguments")
+        args = [arg.data for arg in args]
         key = args[0]
         if not self.datastore.contains(key):
             return NullBulkString()
         if self.datastore.get(key).is_expired():
-            print(f"Key {key} is expired, deleting it")
+            logger.debug(f"Key {key} is expired, deleting it")
             self.datastore.delete(key)
             return NullBulkString()
         value_obj = self.datastore.get(key)

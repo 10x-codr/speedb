@@ -7,4 +7,5 @@ class CommandType(Enum):
     SET = "SET"
     GET = "GET"
     RPUSH = "RPUSH"
+    LRANGE = "LRANGE"
     UNKNOWN = "unknown"

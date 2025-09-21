@@ -2,7 +2,7 @@ from typing import Any
 
 from app.datastore.data_store import Datastore
 from app.datastore.entry_value import EntryValue
-from app.resp.models import Integer
+from app.resp.models import BulkString, Integer
 
 from .base import BaseCommand
 from .types import CommandType
@@ -16,9 +16,13 @@ class RPushCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.RPUSH
 
-    def execute(self, args: list) -> Any:
+    def on_execute(self, args: list) -> Any:
         if len(args) < 2:
             raise ValueError(f"{self.name} command requires aleast two arguments")
+        for arg in args:
+            if not isinstance(arg, BulkString):
+                raise ValueError(f"{self.name} command requires bulk string arguments")
+        args = [arg.data for arg in args]
         key = args[0]
 
         count = 0

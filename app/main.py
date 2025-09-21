@@ -1,61 +1,20 @@
 import asyncio
+import os
 
 from app.commands.base import BaseCommand
 from app.commands.command_processor import CommandProcessor
 from app.commands.echo import EchoCommand
 from app.commands.get import GetCommand
+from app.commands.l_range import LRangeCommand
 from app.commands.ping import PingCommand
 from app.commands.r_push import RPushCommand
 from app.commands.registry import CommandRegistry
 from app.commands.set import SetCommand
+from app.config.logging_config import setup_logging
 from app.datastore.data_store import Datastore
-from app.resp.models import RespObject
+from app.resp.models import RespObject, SimpleError
 from app.resp.parser import RespParser
-from app.resp.parsers.exceptions import InvalidEOF
-
-
-class RedisServerBuilder:
-    def __init__(self):
-        self._host = "0.0.0.0"
-        self._port = 6379
-        self._buf_size = 4096
-
-        def host(self, host: str):
-            self._host = host
-            return self
-
-        def port(self, port: int):
-            self._port = port
-            return self
-
-        def datastore(self, datastore: Datastore):
-            self.datastore = datastore
-            return self
-
-        def buf_size(self, buf_size: int):
-            self._buf_size = buf_size
-            return self
-
-        def parser(self, parser: RespParser):
-            self.parser = parser
-            return self
-
-        def command_processor(self, command_processor: CommandProcessor):
-            self.command_processor = command_processor
-            return self
-
-        def register_command(self, command: BaseCommand):
-            self.command_registry.register(command)
-
-        def build(self) -> RedisServer:
-            return RedisServer(
-                host=self._host,
-                port=self._port,
-                buf_size=self._buf_size,
-                datastore=self.datastore,
-                parser=self.parser,
-                command_processor=self.command_processor,
-            )
+from app.resp.parsers.exceptions import InvalidEOF, InvalidFormat
 
 
 class RedisServer:
@@ -82,53 +41,77 @@ class RedisServer:
 
     async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         addr = writer.get_extra_info("peername")
-        print(f"Connected from {addr}")
+        logger.info(f"Connected from {addr}")
 
         try:
             while data := await reader.read(self.buf_size):
                 if not data:
-                    print(f"Client {addr} disconnected")
+                    logger.info(f"Client {addr} disconnected")
                     break
 
-                resp, _ = self.parser.parse(data)
-                result: RespObject = self.command_processor.process_client_data(resp)
-                if result:
-                    try:
-                        serialized_result = result.serialize()
-                        print(f"Serialized result: {serialized_result}")
-                        writer.write(serialized_result)
-                        await writer.drain()
-                    except InvalidEOF:
-                        continue
-                    except Exception as e:
-                        writer.write(b"-ERR unknown command\r\n")
-                        await writer.drain()
-                        continue
+                try:
+                    result = await self.process_client_data(data)
+                    serialized_result = result.serialize()
+                    logger.debug(f"Serialized result: {serialized_result}")
+                    writer.write(serialized_result)
+                    await writer.drain()
+                except InvalidEOF:
+                    # maybe the message is not comple
+                    continue
+                except InvalidFormat as e:
+                    logger.exception(e)
+                    # maybe the message is not complete
+                    error_message = SimpleError(e.message)
+                    writer.write(error_message.serialize())
+                    await writer.drain()
+                except Exception as e:
+                    error_message = f"unknown error: {e}"
+                    logger.exception(e)
+                    simple_error = SimpleError(error_message)
+                    writer.write(simple_error.serialize())
+                    await writer.drain()
 
-        except InvalidEOF as e:
-            print(f"Invalid EOF: {e}")
-        except Exception as e:
-            print(f"Error: {e}")
         finally:
             writer.close()
             await writer.wait_closed()
 
+    async def process_client_data(self, data: bytes):
+        resp, bytes_consumed = self.parser.parse(data)
+        logger.debug(
+            f"Data parsed successfully, data: {resp}, bytes consumed: {bytes_consumed}"
+        )
+        result: RespObject = self.command_processor.process_client_data(resp)
+        return result
+
+
+async def test():
+    # data = b"*6\r\n$5\r\nRPUSH\r\n$8\r\nlist_key\r\n$1\r\na\r\n$1\r\nb\r\n$1\r\nc\r\n$1\r\nd\r\n$1\r\ne\r\n"
+    data = b"*6\r\n$5\r\nRPUSH\r\n$7\r\nmy_list\r\n$5\r\nhello\r\n:123\r\n$5\r\nworld\r\n:456\r\n"
+    result = await redis_server.process_client_data(data)
+    logger.debug(f"Result: {result}")
+    return result
+
 
 if __name__ == "__main__":
-    redis_server_builder = RedisServerBuilder()
-    redis_server_builder.host("0.0.0.0")
-    redis_server_builder.port(6379)
-    redis_server_builder.buf_size(4096)
-    redis_server_builder.datastore(Datastore())
-    redis_server_builder.command_registry(CommandRegistry())
-    redis_server_builder.parser(RespParser())
-    redis_server_builder.command_processor(
-        CommandProcessor(redis_server_builder.command_registry)
+    logger = setup_logging()
+    datastore = Datastore()
+    parser = RespParser()
+    command_registry = CommandRegistry()
+    command_registry.register(SetCommand(datastore))
+    command_registry.register(GetCommand(datastore))
+    command_registry.register(PingCommand())
+    command_registry.register(EchoCommand())
+    command_registry.register(RPushCommand(datastore))
+    command_registry.register(LRangeCommand(datastore))
+    command_processor = CommandProcessor(command_registry)
+    redis_server = RedisServer(
+        host="0.0.0.0",
+        port=6379,
+        buf_size=4096,
+        datastore=datastore,
+        parser=parser,
+        command_processor=command_processor,
     )
-    redis_server_builder.register_command(SetCommand(redis_server_builder.datastore))
-    redis_server_builder.register_command(GetCommand(redis_server_builder.datastore))
-    redis_server_builder.register_command(PingCommand())
-    redis_server_builder.register_command(EchoCommand())
-    redis_server_builder.register_command(RPushCommand(redis_server_builder.datastore))
-    redis_server = redis_server_builder.build()
+
+    # asyncio.run(test())
     asyncio.run(redis_server.start())

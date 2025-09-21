@@ -1,6 +1,9 @@
 from app.commands.registry import CommandRegistry
 from app.commands.types import CommandType
+from app.config.logging_config import setup_logging
 from app.resp.models import Arrays, RespObject
+
+logger = setup_logging()
 
 
 class CommandProcessor:
@@ -20,19 +23,20 @@ class CommandProcessor:
 
         command_name = items[0].data
         command_name = self.resolve_command_name(command_name)
-        args = [x.data for x in items[1:]]
-
-        print(f"Command name: {command_name}")
-        print(f"Args: {args}")
-
-        command_handler = self.command_registry.get_handler(command_name)
-        if not command_handler:
-            raise ValueError(f"Handler for {command_name} not found")
-        result = command_handler.execute(args)
+        args = [x for x in items[1:]]
+        command = self.command_registry.get_command(command_name)
+        if not command:
+            raise ValueError(f"Command for {command_name} not found")
+        result = command.execute(args)
         return result
 
     def resolve_command_name(self, command_name: str) -> CommandType:
         try:
-            return CommandType(command_name.upper())
+            logger.debug(f"Resolving command name: {command_name}")
+            command = CommandType(command_name.upper())
+            logger.debug(f"Resolved command name: {command}")
+            return command
+
         except ValueError:
+            logger.debug(f"Command name {command_name} not found")
             return CommandType.UNKNOWN
