@@ -1,7 +1,8 @@
+from collections import deque
 from typing import Any
 
 from app.datastore.data_store import Datastore
-from app.datastore.entry_value import EntryValue
+from app.datastore.entry_value import ListValue
 from app.resp.models import BulkString, Integer
 
 from .base import BaseCommand
@@ -25,15 +26,14 @@ class RPushCommand(BaseCommand):
         args = [arg.data for arg in args]
         key = args[0]
 
-        count = 0
         if not self.datastore.contains(key):
-            entry_value = EntryValue(args[1:])
-            self.datastore.set(key, entry_value)
-            count = len(args[1:])
+            deque_value = deque(args[1:])
+            array = ListValue(deque_value)
+            self.datastore.set(key, array)
         else:
-            value_obj: EntryValue = self.datastore.get(key)
-            existing_values = value_obj.get_value()
-            existing_values.extend(args[1:])
-            self.datastore.set(key, value_obj)
-            count = len(existing_values)
-        return Integer(value=count)
+            array = self.datastore.get(key)
+            if not isinstance(array, ListValue):
+                raise ValueError(f"Key {key} is not a list value")
+            array.extend(args[1:])
+
+        return Integer(value=array.length())

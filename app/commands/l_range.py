@@ -1,9 +1,15 @@
+from collections import deque
+from itertools import islice
+from typing import Tuple
+
 from app.commands.base import BaseCommand
 from app.commands.types import CommandType
-from app.datastore import entry_value
+from app.config.logging_config import setup_logging
 from app.datastore.data_store import Datastore
-from app.datastore.entry_value import EntryValue
+from app.datastore.entry_value import ListValue
 from app.resp.models import Arrays, BulkString
+
+logger = setup_logging()
 
 
 class LRangeCommand(BaseCommand):
@@ -20,24 +26,40 @@ class LRangeCommand(BaseCommand):
         for arg in args:
             if not isinstance(arg, BulkString):
                 raise ValueError(f"{self.name} command requires bulk string arguments")
-        args = [arg.data for arg in args]
-        key = args[0]
-        start = self._as_integer(args[1])
-        stop = self._as_integer(args[2])
+
+        key = args[0].data
+        start_raw = args[1].data
+        stop_raw = args[2].data
+
+        start = self._as_integer(start_raw)
+        stop = self._as_integer(stop_raw)
 
         if not self.datastore.contains(key):
             return Arrays(count=0, items=[])
 
-        value_obj: EntryValue = self.datastore.get(key)
-        total_values = len(value_obj.get_value())
-        if start >= total_values:
-            return Arrays(count=0, items=[])
-        if stop >= total_values:
-            stop = total_values - 1
+        array = self.datastore.get(key)
+        if not isinstance(array, ListValue):
+            raise ValueError(f"Key {key} is not a list value")
 
-        items = value_obj.get_value()[start : stop + 1]
-        items = [BulkString(length=len(item), data=item) for item in items]
-        return Arrays(count=stop - start + 1, items=items)
+        n = array.length()
+        if n == 0:
+            return Arrays(count=0, items=[])
+
+        # Normalize indices per Redis semantics
+        s, e = self._normalize_indices(n, start, stop)
+
+        # Empty range after normalization
+        if s > e:
+            return Arrays(count=0, items=[])
+
+        logger.info(f"LRANGE {key} normalized to [{s}..{e}] over {n} items")
+        array_value: deque = array.get_value()
+
+        # islice stop is exclusive; add 1 for inclusive end
+        sliced_items = list(islice(array_value, s, e + 1))
+
+        items = [BulkString(length=len(item), data=item) for item in sliced_items]
+        return Arrays(count=len(items), items=items)
 
     def _as_integer(self, arg: str) -> int:
         try:
@@ -46,3 +68,17 @@ class LRangeCommand(BaseCommand):
             raise ValueError(
                 f"For {self.name} command, argument {arg} is not an integer"
             )
+
+    def _normalize_indices(
+        self, n: int, start: int, stop: int
+    ) -> Tuple[int, int]:  # Convert negatives
+        if start < 0:
+            start = n + start
+        if stop < 0:
+            stop = n + stop
+
+        # Clamp to valid bounds
+        start = max(0, min(start, n - 1))
+        stop = max(0, min(stop, n - 1))
+
+        return start, stop

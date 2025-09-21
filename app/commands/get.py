@@ -2,6 +2,7 @@ from typing import Any
 
 from app.config.logging_config import setup_logging
 from app.datastore.data_store import Datastore
+from app.datastore.entry_value import ListValue, PrimitiveValue
 from app.resp.models import BulkString, NullBulkString
 
 from .base import BaseCommand
@@ -27,10 +28,14 @@ class GetCommand(BaseCommand):
         args = [arg.data for arg in args]
         key = args[0]
         if not self.datastore.contains(key):
+            logger.debug(f"Key {key} does not exist")
             return NullBulkString()
-        if self.datastore.get(key).is_expired():
+        if isinstance(self.datastore.get(key), ListValue):
+            raise ValueError(f"Key {key} is a list value")
+        value_obj: PrimitiveValue = self.datastore.get(key)
+
+        if value_obj.is_expired():
             logger.debug(f"Key {key} is expired, deleting it")
             self.datastore.delete(key)
             return NullBulkString()
-        value_obj = self.datastore.get(key)
         return BulkString(length=len(value_obj.get_value()), data=value_obj.get_value())

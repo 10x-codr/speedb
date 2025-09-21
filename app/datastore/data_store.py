@@ -1,5 +1,5 @@
 from app.config.logging_config import setup_logging
-from app.datastore.entry_value import EntryValue
+from app.datastore.entry_value import BaseValue
 
 logger = setup_logging()
 
@@ -8,7 +8,7 @@ class Datastore:
     def __init__(self):
         self.data = {}
 
-    def set(self, key: str, value: EntryValue):
+    def set(self, key: str, value: BaseValue):
         self.data[key] = value
 
     def contains(self, key: str):

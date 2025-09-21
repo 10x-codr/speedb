@@ -1,7 +1,7 @@
 from enum import Enum
 
 from app.datastore.data_store import Datastore
-from app.datastore.entry_value import EntryValue
+from app.datastore.entry_value import PrimitiveValue
 from app.resp.models import BulkString, NullBulkString, SimpleString
 from app.utils import now_ms
 
@@ -53,7 +53,7 @@ class SetCommand(BaseCommand):
         options = self.parse_options(args[2:])
 
         current_value_obj = self.datastore.get(key)
-        new_value_obj = self.build_value_obj(value, options, current_value_obj)
+        new_value_obj = self.build_value(value, options, current_value_obj)
 
         if options[SetArgs.XX] and not current_value_obj:
             return NullBulkString()
@@ -63,9 +63,9 @@ class SetCommand(BaseCommand):
         self.datastore.set(key, new_value_obj)
         return new_value_obj if options[SetArgs.GET] else self.ok_response()
 
-    def build_value_obj(
-        self, value: str, options: dict, current: EntryValue
-    ) -> EntryValue:
+    def build_value(
+        self, value: str, options: dict, current: PrimitiveValue
+    ) -> PrimitiveValue:
         expires_at = None
         if options[SetArgs.EX]:
             expires_at = now_ms() + (options[SetArgs.EX] * 1000)
@@ -79,7 +79,7 @@ class SetCommand(BaseCommand):
         if not expires_at and options[SetArgs.KEEPTTL] and current:
             expires_at = current.get_expires_at()
 
-        return EntryValue(value, expires_at)
+        return PrimitiveValue(value, expires_at)
 
     def parse_options(self, args: list) -> dict:
         options = self.get_default_options()
