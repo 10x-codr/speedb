@@ -4,7 +4,7 @@ from app.commands.base import BaseCommand
 from app.commands.command_types import CommandType
 from app.datastore.data_store import Datastore
 from app.datastore.stream import Stream
-from app.resp.models import BulkString
+from app.resp.models import BulkString, SimpleError
 
 
 class XAddCommand(BaseCommand):
@@ -27,12 +27,15 @@ class XAddCommand(BaseCommand):
         it = iter(args[2:])
         pairs = [(a,) if b is None else (a, b) for a, b in zip_longest(it, it)]
         fields = {a: b for a, b in pairs}
-        if await self.datastore.contains(key):
-            stream = await self.datastore.get(key)
-            stream.xadd(fields, stream_id)
-            if not isinstance(stream, Stream):
-                raise ValueError(f"Key {key} is not a stream")
-        else:
-            stream = Stream()
+
+        stream_exists = await self.datastore.contains(key)
+        stream = await self.datastore.get(key) if stream_exists else Stream()
+
+        stream_id, error_message = stream.xadd(fields, stream_id)
+        if error_message:
+            return SimpleError(error_message)
+
+        if not stream_exists:
             await self.datastore.set(key, stream)
+
         return BulkString(length=len(stream_id), data=stream_id)

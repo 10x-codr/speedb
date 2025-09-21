@@ -150,7 +150,12 @@ class Stream(BaseValue):
     def last_id(self) -> StreamID:
         return self._last_id
 
-    def xadd(self, fields: dict, stream_id: Optional[StreamID] = None) -> StreamID:
+    def xadd(
+        self, fields: dict, stream_id: Optional[StreamID] = None
+    ) -> tuple[StreamID, Optional[str]]:
+        is_valid, error_message = self.validate_stream_id(stream_id)
+        if not is_valid:
+            return None, error_message
         if not stream_id:
             stream_id = self._get_next_id()
         key = self.stream_id_serializer.serialize(stream_id)
@@ -158,13 +163,29 @@ class Stream(BaseValue):
         self._tree.insert(key, fields)
         self._last_id = stream_id
         self._length += 1
-        return stream_id
+        return stream_id, None
 
     def xlen(self) -> int:
         return self._length
 
     def xrange(self, start: StreamID, end: StreamID) -> list[StreamEntry]:
         pass
+
+    def validate_stream_id(self, stream_id: StreamID) -> tuple[bool, str]:
+        default_error_message = "ERR The ID specified in XADD is equal or smaller than the target stream top item"
+        empty_error_message = "ERR The ID specified in XADD must be greater than 0-0"
+        if self._last_id is None:
+            if stream_id.ms <= 0 and stream_id.seq < 1:
+                return (
+                    False,
+                    empty_error_message,
+                )
+        elif stream_id.ms <= self._last_id.ms and stream_id.seq <= self._last_id.seq:
+            return (
+                False,
+                default_error_message,
+            )
+        return True, ""
 
     def _get_next_id(self) -> StreamID:
         now = self._get_now_ms()
