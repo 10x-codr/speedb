@@ -13,5 +13,6 @@ class CommandType(Enum):
     LRANGE = "LRANGE"
     LPUSH = "LPUSH"
     LLEN = "LLEN"
+    LPOP = "LPOP"
     # Unknown commands
     UNKNOWN = "unknown"

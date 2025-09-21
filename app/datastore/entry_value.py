@@ -59,3 +59,6 @@ class ListValue(BaseValue):
 
     def appendleft(self, value: any):
         self._value.appendleft(value)
+
+    def popleft(self):
+        return self._value.popleft()
