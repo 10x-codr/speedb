@@ -6,6 +6,7 @@ from app.utils import now_ms
 class EntryValue:
     def __init__(self, value: any, expires_at: int = None):
         self._value = value
+        self._type = str
         self._expires_at = expires_at
 
     def get_value(self) -> any:
