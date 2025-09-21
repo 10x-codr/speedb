@@ -184,9 +184,9 @@ class Stream(BaseValue):
             return False, empty_error_message
 
         if self._last_id and stream_id.ms < self._last_id.ms:
-            return False, errors.append(default_error_message)
+            return False, default_error_message
         elif self._last_id and stream_id.seq <= self._last_id.seq:
-            return False, errors.append(default_error_message)
+            return False, default_error_message
 
         return True, ""
 
