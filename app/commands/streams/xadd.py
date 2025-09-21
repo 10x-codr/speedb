@@ -2,9 +2,12 @@ from itertools import zip_longest
 
 from app.commands.base import BaseCommand
 from app.commands.command_types import CommandType
+from app.config.logging_config import setup_logging
 from app.datastore.data_store import Datastore
-from app.datastore.stream import Stream
+from app.datastore.stream import Stream, StreamID
 from app.resp.models import BulkString, SimpleError
+
+logger = setup_logging()
 
 
 class XAddCommand(BaseCommand):
@@ -31,11 +34,15 @@ class XAddCommand(BaseCommand):
         stream_exists = await self.datastore.contains(key)
         stream = await self.datastore.get(key) if stream_exists else Stream()
 
-        stream_id, error_message = stream.xadd(fields, stream_id)
+        stream_id_obj = StreamID(
+            int(stream_id.split("-")[0]), int(stream_id.split("-")[1])
+        )
+        stream_id_obj, error_message = stream.xadd(fields, stream_id_obj)
+
         if error_message:
             return SimpleError(error_message)
 
         if not stream_exists:
             await self.datastore.set(key, stream)
 
-        return BulkString(length=len(stream_id), data=stream_id)
+        return BulkString(length=len(str(stream_id_obj)), data=stream_id_obj)

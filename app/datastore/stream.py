@@ -11,6 +11,9 @@ class StreamID(NamedTuple):
     ms: int
     seq: int
 
+    def __str__(self):
+        return f"{self.ms}-{self.seq}"
+
 
 class StreamEntry(NamedTuple):
     id: StreamID
@@ -174,18 +177,18 @@ class Stream(BaseValue):
     def validate_stream_id(self, stream_id: StreamID) -> tuple[bool, str]:
         default_error_message = "ERR The ID specified in XADD is equal or smaller than the target stream top item"
         empty_error_message = "ERR The ID specified in XADD must be greater than 0-0"
-        if self._last_id is None:
-            if stream_id.ms <= 0 and stream_id.seq < 1:
-                return (
-                    False,
-                    empty_error_message,
-                )
-        elif stream_id.ms <= self._last_id.ms and stream_id.seq <= self._last_id.seq:
-            return (
-                False,
-                default_error_message,
-            )
-        return True, ""
+
+        errors = []
+
+        if stream_id.ms == 0 and stream_id.seq == 0:
+            return False, empty_error_message
+
+        if self._last_id and stream_id.ms < self._last_id.ms:
+            return False, errors.append(default_error_message)
+        elif self._last_id and stream_id.seq <= self._last_id.seq:
+            return False, errors.append(default_error_message)
+
+        return return True, ""
 
     def _get_next_id(self) -> StreamID:
         now = self._get_now_ms()
