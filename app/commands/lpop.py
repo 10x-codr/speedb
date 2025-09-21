@@ -4,7 +4,7 @@ from app.commands.base import BaseCommand
 from app.commands.types import CommandType
 from app.datastore.data_store import Datastore
 from app.datastore.entry_value import ListValue
-from app.resp.models import BulkString, NullBulkString
+from app.resp.models import Arrays, BulkString, NullBulkString
 
 
 class LPopCommand(BaseCommand):
@@ -16,8 +16,8 @@ class LPopCommand(BaseCommand):
         return CommandType.LPOP
 
     def on_execute(self, args: list) -> Any:
-        if len(args) != 1:
-            raise ValueError(f"{self.name} command requires exactly one argument")
+        if len(args) > 3:
+            raise ValueError(f"{self.name} command requires atmost two arguments")
         for arg in args:
             if not isinstance(arg, BulkString):
                 raise ValueError(f"{self.name} command requires bulk string arguments")
@@ -28,5 +28,21 @@ class LPopCommand(BaseCommand):
         array: ListValue = self.datastore.get(key)
         if array.length() == 0:
             return NullBulkString()
-        popped_value = array.popleft()
-        return BulkString(length=len(popped_value), data=popped_value)
+
+        count = min(int(args[1].data), array.length()) if len(args) == 2 else 1
+
+        popped_values = []
+        for _ in range(count):
+            popped_value = array.popleft()
+            popped_values.append(popped_value)
+        if len(popped_values) == 0:
+            return NullBulkString()
+        if len(popped_values) == 1:
+            return BulkString(length=len(popped_values[0]), data=popped_values[0])
+        else:
+            return Arrays(
+                count=len(popped_values),
+                items=[
+                    BulkString(length=len(value), data=value) for value in popped_values
+                ],
+            )
