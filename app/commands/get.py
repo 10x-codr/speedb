@@ -19,7 +19,7 @@ class GetCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.GET
 
-    def on_execute(self, args: list) -> Any:
+    async def on_execute(self, args: list) -> Any:
         if len(args) != 1:
             raise ValueError(f"{self.name} command requires exactly one argument")
         for arg in args:
@@ -27,15 +27,15 @@ class GetCommand(BaseCommand):
                 raise ValueError(f"{self.name} command requires bulk string arguments")
         args = [arg.data for arg in args]
         key = args[0]
-        if not self.datastore.contains(key):
+        if not await self.datastore.contains(key):
             logger.debug(f"Key {key} does not exist")
             return NullBulkString()
-        if isinstance(self.datastore.get(key), ListValue):
+        if isinstance(await self.datastore.get(key), ListValue):
             raise ValueError(f"Key {key} is a list value")
-        value_obj: PrimitiveValue = self.datastore.get(key)
+        value_obj: PrimitiveValue = await self.datastore.get(key)
 
         if value_obj.is_expired():
             logger.debug(f"Key {key} is expired, deleting it")
-            self.datastore.delete(key)
+            await self.datastore.delete(key)
             return NullBulkString()
         return BulkString(length=len(value_obj.get_value()), data=value_obj.get_value())

@@ -15,7 +15,7 @@ class LPopCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.LPOP
 
-    def on_execute(self, args: list) -> Any:
+    async def on_execute(self, args: list) -> Any:
         if len(args) > 3:
             raise ValueError(f"{self.name} command requires atmost two arguments")
         for arg in args:
@@ -23,9 +23,9 @@ class LPopCommand(BaseCommand):
                 raise ValueError(f"{self.name} command requires bulk string arguments")
         key = args[0].data
 
-        if not self.datastore.contains(key):
+        if not await self.datastore.contains(key):
             return NullBulkString()
-        array: ListValue = self.datastore.get(key)
+        array: ListValue = await self.datastore.get(key)
         if array.length() == 0:
             return NullBulkString()
 

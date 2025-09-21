@@ -13,7 +13,7 @@ class EchoCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.ECHO
 
-    def on_execute(self, args: list) -> BulkString:
+    async def on_execute(self, args: list) -> BulkString:
         if len(args) != 1:
             raise ValueError("echo command requires exactly one argument")
         if not isinstance(args[0], BulkString):

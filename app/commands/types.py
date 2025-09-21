@@ -14,5 +14,6 @@ class CommandType(Enum):
     LPUSH = "LPUSH"
     LLEN = "LLEN"
     LPOP = "LPOP"
+    BLPOP = "BLPOP"
     # Unknown commands
     UNKNOWN = "unknown"

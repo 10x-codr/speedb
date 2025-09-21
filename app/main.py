@@ -2,6 +2,7 @@ import asyncio
 import os
 
 from app.commands.base import BaseCommand
+from app.commands.blpop import BLPOPCommand
 from app.commands.command_processor import CommandProcessor
 from app.commands.echo import EchoCommand
 from app.commands.get import GetCommand
@@ -83,13 +84,12 @@ class RedisServer:
         logger.debug(
             f"Data parsed successfully, data: {resp}, bytes consumed: {bytes_consumed}"
         )
-        result: RespObject = self.command_processor.process_client_data(resp)
+        result: RespObject = await self.command_processor.process_client_data(resp)
         return result
 
 
 async def test():
-    # data = b"*6\r\n$5\r\nRPUSH\r\n$8\r\nlist_key\r\n$1\r\na\r\n$1\r\nb\r\n$1\r\nc\r\n$1\r\nd\r\n$1\r\ne\r\n"
-    data = b"*6\r\n$5\r\nRPUSH\r\n$7\r\nmy_list\r\n$5\r\nhello\r\n:123\r\n$5\r\nworld\r\n:456\r\n"
+    data = b"*6\r\n$5\r\nRPUSH\r\n$8\r\nlist_key\r\n$1\r\na\r\n$1\r\nb\r\n$1\r\nc\r\n$1\r\nd\r\n$1\r\ne\r\n"
     result = await redis_server.process_client_data(data)
     logger.debug(f"Result: {result}")
     return result
@@ -109,6 +109,7 @@ if __name__ == "__main__":
     command_registry.register(LPushCommand(datastore))
     command_registry.register(LLenCommand(datastore))
     command_registry.register(LPopCommand(datastore))
+    command_registry.register(BLPOPCommand(datastore))
     command_processor = CommandProcessor(command_registry)
     redis_server = RedisServer(
         host="0.0.0.0",

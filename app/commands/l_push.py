@@ -17,7 +17,7 @@ class LPushCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.LPUSH
 
-    def on_execute(self, args: list) -> Any:
+    async def on_execute(self, args: list) -> Any:
         if len(args) < 2:
             raise ValueError(f"{self.name} command requires aleast two arguments")
         for arg in args:
@@ -26,14 +26,15 @@ class LPushCommand(BaseCommand):
         args = [arg.data for arg in args]
         key = args[0]
 
-        if not self.datastore.contains(key):
+        if not await self.datastore.contains(key):
             deque_value = deque(args[1:])
             array = ListValue(deque_value)
-            self.datastore.set(key, array)
+            await self.datastore.set(key, array)
         else:
-            array = self.datastore.get(key)
+            array = await self.datastore.get(key)
             if not isinstance(array, ListValue):
                 raise ValueError(f"Key {key} is not a list value")
             array.extendleft(args[1:])
+        await self.datastore.notify_push(key)
 
         return Integer(value=array.length())

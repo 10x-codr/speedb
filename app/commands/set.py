@@ -41,7 +41,7 @@ class SetCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.SET
 
-    def on_execute(self, args: list) -> SimpleString:
+    async def on_execute(self, args: list) -> SimpleString:
         if len(args) < 2:
             raise ValueError(f"{self.name} command requires atlease two arguments.")
         for arg in args:
@@ -60,7 +60,7 @@ class SetCommand(BaseCommand):
         if options[SetArgs.NX] and current_value_obj:
             return current_value_obj if options[SetArgs.GET] else NullBulkString()
 
-        self.datastore.set(key, new_value_obj)
+        await self.datastore.set(key, new_value_obj)
         return new_value_obj if options[SetArgs.GET] else self.ok_response()
 
     def build_value(

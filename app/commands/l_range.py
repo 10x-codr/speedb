@@ -20,7 +20,7 @@ class LRangeCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.LRANGE
 
-    def on_execute(self, args: list) -> Arrays:
+    async def on_execute(self, args: list) -> Arrays:
         if len(args) != 3:
             raise ValueError(f"{self.name} command requires exactly 3 arguments")
         for arg in args:
@@ -34,10 +34,10 @@ class LRangeCommand(BaseCommand):
         start = self._as_integer(start_raw)
         stop = self._as_integer(stop_raw)
 
-        if not self.datastore.contains(key):
+        if not await self.datastore.contains(key):
             return Arrays(count=0, items=[])
 
-        array = self.datastore.get(key)
+        array = await self.datastore.get(key)
         if not isinstance(array, ListValue):
             raise ValueError(f"Key {key} is not a list value")
 

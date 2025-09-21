@@ -14,7 +14,7 @@ class LLenCommand(BaseCommand):
     def name(self) -> CommandType:
         return CommandType.LLEN
 
-    def on_execute(self, args: list) -> Any:
+    async def on_execute(self, args: list) -> Any:
         if len(args) != 1:
             raise ValueError(f"{self.name} command requires exactly one argument")
         for arg in args:
@@ -22,7 +22,7 @@ class LLenCommand(BaseCommand):
                 raise ValueError(f"{self.name} command requires bulk string arguments")
         args = [arg.data for arg in args]
         key = args[0]
-        if not self.datastore.contains(key):
+        if not await self.datastore.contains(key):
             return Integer(value=0)
-        array = self.datastore.get(key)
+        array = await self.datastore.get(key)
         return Integer(value=array.length())

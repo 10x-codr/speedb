@@ -19,14 +19,14 @@ class BaseCommand(ABC):
         """Command name (should be uppercase)."""
         pass
 
-    def execute(self, args: List[str]) -> Any:
+    async def execute(self, args: List[str]) -> Any:
         logger.debug(f"Executing {self.name} command with args: {args}")
-        result = self.on_execute(args)
+        result = await self.on_execute(args)
         logger.debug(f"Command handler result: {result}")
         return result
 
     @abstractmethod
-    def on_execute(self, args: List[str]) -> Any:
+    async def on_execute(self, args: List[str]) -> Any:
         """
         Execute the command with given arguments.
 
