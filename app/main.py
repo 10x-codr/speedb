@@ -7,6 +7,7 @@ from app.commands.echo import EchoCommand
 from app.commands.get import GetCommand
 from app.commands.l_push import LPushCommand
 from app.commands.l_range import LRangeCommand
+from app.commands.llen import LLenCommand
 from app.commands.ping import PingCommand
 from app.commands.r_push import RPushCommand
 from app.commands.registry import CommandRegistry
@@ -105,6 +106,7 @@ if __name__ == "__main__":
     command_registry.register(RPushCommand(datastore))
     command_registry.register(LRangeCommand(datastore))
     command_registry.register(LPushCommand(datastore))
+    command_registry.register(LLenCommand(datastore))
     command_processor = CommandProcessor(command_registry)
     redis_server = RedisServer(
         host="0.0.0.0",
