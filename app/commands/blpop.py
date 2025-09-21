@@ -4,7 +4,7 @@ from app.commands.base import BaseCommand
 from app.commands.types import CommandType
 from app.datastore.data_store import Datastore
 from app.datastore.entry_value import ListValue
-from app.resp.models import Arrays, BulkString, NullBulkString
+from app.resp.models import Arrays, BulkString, NullArray, NullBulkString
 
 
 class BLPOPCommand(BaseCommand):
@@ -24,10 +24,10 @@ class BLPOPCommand(BaseCommand):
                 raise ValueError(f"{self.name} command requires bulk string arguments")
 
         args = [arg.data for arg in args]
-        key, timeout = args[0], int(args[1]) if len(args) == 2 else 0
+        key, timeout = args[0], float(args[1]) if len(args) == 2 else 0.0
         key, value = await self.datastore.wait_for_data(key, timeout)
         if key is None:
-            return NullBulkString()
+            return NullArray()
         if value is None:
             return NullBulkString()
         if not isinstance(value, ListValue):

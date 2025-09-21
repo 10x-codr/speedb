@@ -76,3 +76,14 @@ class SimpleError:
 
     def serialize(self) -> bytes:
         return f"-{self.value}\r\n".encode("utf-8")
+
+
+class NullArray:
+    """Represents a RESP null array."""
+
+    def __init__(self):
+        self.count = 0
+        self.items = []
+
+    def serialize(self) -> bytes:
+        return "*-1\r\n".encode("utf-8")
