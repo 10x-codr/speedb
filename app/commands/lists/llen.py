@@ -22,7 +22,7 @@ class LLenCommand(BaseCommand):
                 raise ValueError(f"{self.name} command requires bulk string arguments")
         args = [arg.data for arg in args]
         key = args[0]
-        if not await self.datastore.contains(key):
+        if not self.datastore.contains(key):
             return Integer(value=0)
-        array = await self.datastore.get(key)
+        array = self.datastore.get(key)
         return Integer(value=array.length())

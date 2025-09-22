@@ -59,7 +59,7 @@ class SetCommand(BaseCommand):
         if options[SetArgs.NX] and current_value_obj:
             return current_value_obj if options[SetArgs.GET] else NullBulkString()
 
-        await self.datastore.set(key, new_value_obj)
+        self.datastore.set(key, new_value_obj)
         return new_value_obj if options[SetArgs.GET] else self.ok_response()
 
     def build_value(

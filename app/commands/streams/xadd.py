@@ -31,18 +31,16 @@ class XAddCommand(BaseCommand):
         pairs = [(a,) if b is None else (a, b) for a, b in zip_longest(it, it)]
         fields = {a: b for a, b in pairs}
 
-        stream_exists = await self.datastore.contains(key)
-        stream = await self.datastore.get(key) if stream_exists else Stream()
+        stream_exists = self.datastore.contains(key)
+        stream = self.datastore.get(key) if stream_exists else Stream()
 
-        stream_id_obj = StreamID(
-            int(stream_id.split("-")[0]), int(stream_id.split("-")[1])
-        )
+        stream_id_obj = StreamID(stream_id.split("-")[0], stream_id.split("-")[1])
         stream_id_obj, error_message = stream.xadd(fields, stream_id_obj)
 
         if error_message:
             return SimpleError(error_message)
 
         if not stream_exists:
-            await self.datastore.set(key, stream)
+            self.datastore.set(key, stream)
 
         return BulkString(length=len(str(stream_id_obj)), data=stream_id_obj)

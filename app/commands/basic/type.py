@@ -36,10 +36,10 @@ class TypeCommand(BaseCommand):
                 raise ValueError(f"{self.name} command requires bulk string arguments")
         args = [arg.data for arg in args]
         key = args[0]
-        if not await self.datastore.contains(key):
+        if not self.datastore.contains(key):
             return SimpleString(value=KeyType.NONE.value)
         else:
-            value = await self.datastore.get(key)
+            value = self.datastore.get(key)
             if isinstance(value, Stream):
                 return SimpleString(value=KeyType.STREAM.value)
             elif isinstance(value, ListValue):

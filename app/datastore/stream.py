@@ -8,8 +8,8 @@ from app.utils import now_ms
 
 
 class StreamID(NamedTuple):
-    ms: int
-    seq: int
+    ms: str
+    seq: str
 
     def __str__(self):
         return f"{self.ms}-{self.seq}"
@@ -32,11 +32,13 @@ class StreamIdSerializer:
         pass
 
     def serialize(self, stream_id: StreamID) -> bytes:
-        return stream_id.ms.to_bytes(8, "big") + stream_id.seq.to_bytes(8, "big")
+        return int(stream_id.ms).to_bytes(8, "big") + int(stream_id.seq).to_bytes(
+            8, "big"
+        )
 
     def deserialize(self, data: bytes) -> StreamID:
         return StreamID(
-            int.from_bytes(data[:8], "big"), int.from_bytes(data[8:], "big")
+            str(int.from_bytes(data[:8], "big")), str(int.from_bytes(data[8:], "big"))
         )
 
 
@@ -141,12 +143,104 @@ def _common_prefix_len(a: bytes, b: bytes) -> int:
     return i
 
 
+class StreamIdGenerator:
+    def __init__(self):
+        self.last_id: Optional[StreamID] = None
+
+    def get_next_id(self, ms: str, seq: str) -> tuple[StreamID, str]:
+        # validate
+        is_valid, error_message = self._validate_stream_id(StreamID(ms, seq))
+        if not is_valid:
+            return None, error_message
+        self.last_id = self._find_next_id(ms, seq)
+        return self.last_id, None
+
+    def _find_next_id(self, ms: str, seq: str) -> StreamID:
+        # Is first element
+        # NO partials
+        if not self.last_id and ms != "*" and seq != "*":
+            return StreamID(ms, seq)
+        # Full partials
+        if not self.last_id and ms == "*" and seq == "*":
+            return StreamID(str(self._get_now_ms()), "0")
+        # Sequence partial
+        if not self.last_id and ms != "*" and seq == "*":
+            seq = "0" if ms != "0" else "1"
+            return StreamID(ms, seq)
+
+        # Is not first element
+        # No partials
+        if self.last_id and ms != "*" and seq != "*":
+            return StreamID(ms, seq)
+        # Full partials
+        # When last id is less than now ms
+        if (
+            self.last_id
+            and ms == "*"
+            and seq == "*"
+            and int(self.last_id.ms) < self._get_now_ms()
+        ):
+            return StreamID(str(self._get_now_ms()), "0")
+        # When last id is equal to now ms
+        if (
+            self.last_id
+            and ms == "*"
+            and seq == "*"
+            and int(self.last_id.ms) == self._get_now_ms()
+        ):
+            return StreamID(str(self.last_id.ms), str(int(self.last_id.seq) + 1))
+        # Partial Sequence
+        # When last id is less than ms
+        if self.last_id and ms != "*" and seq == "*" and int(self.last_id.ms) < int(ms):
+            seq = "0" if ms != "0" else "1"
+            return StreamID(ms, seq)
+        # When last id is equal to  ms
+        if (
+            self.last_id
+            and ms != "*"
+            and seq == "*"
+            and int(self.last_id.ms) == int(ms)
+        ):
+            return StreamID(ms, str(int(self.last_id.seq) + 1))
+
+    def _validate_stream_id(self, stream_id: StreamID) -> tuple[bool, str]:
+        default_error_message = "ERR The ID specified in XADD is equal or smaller than the target stream top item"
+        empty_error_message = "ERR The ID specified in XADD must be greater than 0-0"
+
+        if stream_id.ms == "0" and stream_id.seq == "0":
+            return False, empty_error_message
+
+        if (
+            self.last_id
+            and stream_id.ms != "*"
+            and int(stream_id.ms) < int(self.last_id.ms)
+        ):
+            return False, default_error_message
+        elif (
+            self.last_id
+            and stream_id.seq != "*"
+            and int(stream_id.seq) <= int(self.last_id.seq)
+            and int(stream_id.ms) == int(self.last_id.ms)
+        ):
+            return False, default_error_message
+
+        return True, ""
+
+    def get_last_id(self) -> StreamID:
+        return self.last_id
+
+    @staticmethod
+    def _get_now_ms() -> int:
+        return int(time.time() * 1000)
+
+
 class Stream(BaseValue):
     def __init__(self):
         super().__init__(None, ValueType.STREAM)
         self._tree = RadixTree()
         self._last_id: Optional[StreamID] = None
         self._length: int = 0
+        self.stream_id_generator = StreamIdGenerator()
         self.stream_id_serializer = StreamIdSerializer()
 
     @property
@@ -154,17 +248,15 @@ class Stream(BaseValue):
         return self._last_id
 
     def xadd(
-        self, fields: dict, stream_id: Optional[StreamID] = None
+        self, fields: dict, input_stream_id: Optional[StreamID] = None
     ) -> tuple[StreamID, Optional[str]]:
-        is_valid, error_message = self.validate_stream_id(stream_id)
-        if not is_valid:
-            return None, error_message
+        ms, seq = input_stream_id if input_stream_id else ("*", "*")
+        stream_id, error_message = self.stream_id_generator.get_next_id(ms, seq)
         if not stream_id:
-            stream_id = self._get_next_id()
-        key = self.stream_id_serializer.serialize(stream_id)
+            return None, error_message
         # now insert into radix tree
+        key = self.stream_id_serializer.serialize(stream_id)
         self._tree.insert(key, fields)
-        self._last_id = stream_id
         self._length += 1
         return stream_id, None
 
@@ -178,14 +270,21 @@ class Stream(BaseValue):
         default_error_message = "ERR The ID specified in XADD is equal or smaller than the target stream top item"
         empty_error_message = "ERR The ID specified in XADD must be greater than 0-0"
 
-        errors = []
-
-        if stream_id.ms == 0 and stream_id.seq == 0:
+        if stream_id.ms == "0" and stream_id.seq == "0" and self._last_id is None:
             return False, empty_error_message
 
-        if self._last_id and stream_id.ms < self._last_id.ms:
+        if (
+            self._last_id
+            and stream_id.ms != "*"
+            and int(stream_id.ms) < int(self._last_id.ms)
+        ):
             return False, default_error_message
-        elif self._last_id and stream_id.seq <= self._last_id.seq:
+        elif (
+            self._last_id
+            and stream_id.seq != "*"
+            and int(stream_id.seq) <= int(self._last_id.seq)
+            and int(stream_id.ms) == int(self._last_id.ms)
+        ):
             return False, default_error_message
 
         return True, ""
@@ -193,12 +292,33 @@ class Stream(BaseValue):
     def _get_next_id(self) -> StreamID:
         now = self._get_now_ms()
         if self._last_id is None:
-            return StreamID(now, 0)
+            return StreamID(now, "0")
         if now > self._last_id.ms:
-            return StreamID(now, 0)
+            return StreamID(now, "0")
         else:
-            return StreamID(self._last_id.ms, self._last_id.seq + 1)
+            return StreamID(self._last_id.ms, str(int(self._last_id.seq) + 1))
 
-    @staticmethod
-    def _get_now_ms() -> int:
-        return int(time.time() * 1000)
+    def determine_stream_id(self, stream_id: StreamID = None) -> StreamID:
+        is_valid, error_message = self.validate_stream_id(stream_id)
+        if not is_valid:
+            return None, error_message
+        if stream_id is None:
+            return self._get_next_id(), None
+        # is first element
+        if not self._last_id:
+            if stream_id.ms == "*":
+                return self._get_next_id(), None
+            elif stream_id.seq == "*":
+                return StreamID(stream_id.ms, "1"), None
+        else:
+            # not first element
+            if stream_id.ms == "*":
+                return self._get_next_id(), None
+            elif stream_id.seq == "*":
+                ms = (
+                    stream_id.ms
+                    if int(stream_id.ms) > int(self._last_id.ms)
+                    else self._last_id.ms
+                )
+                last_id_seq = int(self._last_id.seq)
+                return StreamID(ms, str(last_id_seq + 1)), None

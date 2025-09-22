@@ -23,9 +23,9 @@ class LPopCommand(BaseCommand):
                 raise ValueError(f"{self.name} command requires bulk string arguments")
         key = args[0].data
 
-        if not await self.datastore.contains(key):
+        if not self.datastore.contains(key):
             return NullBulkString()
-        array: ListValue = await self.datastore.get(key)
+        array: ListValue = self.datastore.get(key)
         if array.length() == 0:
             return NullBulkString()
 

@@ -25,15 +25,15 @@ class LPushCommand(BaseCommand):
         args = [arg.data for arg in args]
         key = args[0]
 
-        if not await self.datastore.contains(key):
+        if not self.datastore.contains(key):
             deque_value = deque(args[1:])
             array = ListValue(deque_value)
-            await self.datastore.set(key, array)
+            self.datastore.set(key, array)
         else:
-            array = await self.datastore.get(key)
+            array = self.datastore.get(key)
             if not isinstance(array, ListValue):
                 raise ValueError(f"Key {key} is not a list value")
             array.extendleft(args[1:])
+        # critical section is over, can safely switch context
         await self.datastore.notify_push(key)
-
         return Integer(value=array.length())

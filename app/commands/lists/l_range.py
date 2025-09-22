@@ -34,10 +34,10 @@ class LRangeCommand(BaseCommand):
         start = self._as_integer(start_raw)
         stop = self._as_integer(stop_raw)
 
-        if not await self.datastore.contains(key):
+        if not self.datastore.contains(key):
             return Arrays(count=0, items=[])
 
-        array = await self.datastore.get(key)
+        array = self.datastore.get(key)
         if not isinstance(array, ListValue):
             raise ValueError(f"Key {key} is not a list value")
 
