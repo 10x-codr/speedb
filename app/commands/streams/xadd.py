@@ -34,8 +34,8 @@ class XAddCommand(BaseCommand):
         stream_exists = self.datastore.contains(key)
         stream = self.datastore.get(key) if stream_exists else Stream()
 
-        stream_id_obj = StreamID(stream_id.split("-")[0], stream_id.split("-")[1])
-        stream_id_obj, error_message = stream.xadd(fields, stream_id_obj)
+        msg, seq = stream_id.split("-") if stream_id != "*" else ("*", "*")
+        stream_id_obj, error_message = stream.xadd(fields, StreamID(msg, seq))
 
         if error_message:
             return SimpleError(error_message)
